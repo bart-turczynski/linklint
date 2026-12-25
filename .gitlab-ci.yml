@@ -24,9 +24,10 @@
 # To force a run at any time: CI/CD -> Pipelines -> "Run pipeline" (the `web`
 # source below always builds).
 #
-# STATUS, 2026-10-20: `verify` runs on the self-hosted runner on the
-# maintainer's Mac (turczynski.pl-local-docker), which takes untagged jobs, so
-# it no longer spends shared-runner minutes. `publish` is tagged for a
+# STATUS, 2026-12-25: `verify` is tagged for the self-hosted runner on the
+# maintainer's Mac (mac-docker, tag `local-docker`), so it spends no
+# shared-runner minutes. Untagged, it raced the shared runners for each job.
+# While the Mac sleeps it waits. `publish` is tagged for a
 # GitLab.com hosted runner, because trusted publishing accepts only those
 # (LINK-rdkfkqze); it alone still needs minutes.
 #
@@ -138,6 +139,8 @@ verify:
     matrix:
       - NODE_MAJOR: ["24", "26"]
   image: node:${NODE_MAJOR}-trixie
+  # The self-hosted runner; an untagged job can land on a metered shared one.
+  tags: [local-docker]
   interruptible: true
   # A green run is ~2 minutes; anything past 15 is hung, and a hung job on a
   # metered runner bills until it is killed.
