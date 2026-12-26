@@ -24,10 +24,11 @@
 # To force a run at any time: CI/CD -> Pipelines -> "Run pipeline" (the `web`
 # source below always builds).
 #
-# STATUS, 2026-10-20: `verify` runs on the self-hosted runner on the
-# maintainer's Mac (turczynski.pl-local-docker), which takes untagged jobs, so
-# it no longer spends shared-runner minutes. `publish` is tagged for a
-# GitLab.com hosted runner, because trusted publishing accepts only those
+# STATUS, 2026-12-25: `verify` is tagged for the self-hosted runner on the
+# maintainer's Mac (mac-docker, tag `local-docker`), so it spends no
+# shared-runner minutes. Untagged, it raced the shared runners for each job.
+# While the Mac sleeps it waits, and GitLab fails it if the runner stays away
+# too long. `publish` is tagged for a GitLab.com hosted runner, because trusted publishing accepts only those
 # (LINK-rdkfkqze); it alone still needs minutes.
 #
 # STATUS, 2026-09-23: the namespace's shared-runner minutes are EXHAUSTED again.
@@ -138,9 +139,11 @@ verify:
     matrix:
       - NODE_MAJOR: ["24", "26"]
   image: node:${NODE_MAJOR}-trixie
+  # The self-hosted runner; an untagged job can land on a metered shared one.
+  tags: [local-docker]
   interruptible: true
-  # A green run is ~2 minutes; anything past 15 is hung, and a hung job on a
-  # metered runner bills until it is killed.
+  # A green run is ~2 minutes; anything past 15 is hung, and a hung job holds
+  # a place on the Mac's runner until it is killed.
   timeout: 15m
   cache:
     key:
@@ -171,8 +174,8 @@ verify:
     # word: upstream moving the artifact fails loudly instead of moving a test
     # result. `verify` only; `publish` runs no tests and gets none of this.
     #
-    # Shared runners are amd64; the arm64 arm exists because the SaaS arm64
-    # runners do, and because it is the arch this block was exercised on.
+    # The Mac's runner is arm64; the amd64 arm is for GitLab's shared runners,
+    # where this job ran before.
     - |
       JQ_VERSION=1.8.2
       case "$(uname -m)" in
