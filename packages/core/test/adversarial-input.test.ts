@@ -28,14 +28,14 @@ const ALL_C0 = Array.from({ length: 32 }, (_, i) => String.fromCharCode(i)).join
 /** A representative C1 run (U+0080–U+009F is the whole block; three is enough). */
 const C1_RUN = "\u0080\u0085\u009F";
 
-/** A 12-deep redirect wrapper nest — the decode bomb. */
-const NESTED_WRAPPER = ((): string => {
+/** A redirect wrapper nest — the decode bomb. */
+function nestedWrapper(depth: number): string {
   let url = "https://evil.example/";
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < depth; i++) {
     url = `https://r.example/?url=${encodeURIComponent(url)}`;
   }
   return url;
-})();
+}
 
 type Case = readonly [label: string, input: string];
 
@@ -113,7 +113,7 @@ const EXHAUSTION: readonly Case[] = [
 ];
 
 const DECODE_BOMBS: readonly Case[] = [
-  ["12-deep wrapper nest", NESTED_WRAPPER],
+  ["12-deep wrapper nest", nestedWrapper(12)],
   [
     "self-referential wrapper",
     "https://r.example/?url=https%3A%2F%2Fr.example%2F%3Furl%3Dhttps%253A%252F%252Fr.example%252F",
@@ -293,55 +293,116 @@ describe("the corpus itself (LINK-sgcovhzr)", () => {
 });
 
 /**
- * Performance budget — a ReDoS guard, not a benchmark.
+ * A ReDoS guard, not a benchmark: it fails when the cost of a hostile input
+ * starts to grow much faster than its length, which is what a backtracking
+ * regex or an accidental nested loop does.
  *
- * These inputs are up to 5,500x the length of a baseline URL. Measured on the
- * sweep, time grew ~140x, not superlinearly: the worst case ran ~4.4 ms. The
- * ceilings below are deliberately far above that. They are not tuned to the
- * measurements and must not be — a catastrophic-backtracking regression takes
- * a pathological input from milliseconds to seconds, and that is the only
- * thing this suite is trying to catch. Unit tests would miss it entirely.
+ * Each shape is timed at two sizes in the same run and only the RATIO is
+ * asserted. A wall-clock limit failed on a busy machine with nothing wrong in
+ * the code (#38). A slow machine slows both sizes about equally, and CPU time
+ * leaves out the time this thread spent waiting for a core.
  */
-describe("adversarial input stays linear (LINK-sgcovhzr)", () => {
-  /** Generous ceiling for one pathological input. NFR-PERF-1's bound is 5 ms. */
-  const CEILING_MS = 250;
+describe("adversarial input cost grows with its length (LINK-sgcovhzr)", () => {
+  /** CPU time of this thread, in ms. */
+  function cpuMs(): number {
+    const { user, system } = process.threadCpuUsage();
+    return (user + system) / 1000;
+  }
 
   /**
-   * Best-of-N, matching perf.test.ts: a single sample is dominated by GC and
-   * scheduler noise, which made an earlier absolute timing assertion flaky.
-   * The floor across repetitions reflects the true compute cost.
+   * CPU time of one call, per task: the fastest of five batches, taken in turn,
+   * to reduce GC, JIT and frequency noise. Batches are sized to take about
+   * 20 ms, because Linux may count CPU time in ticks of up to 10 ms.
    */
-  function fastestMs(input: string, reps = 3): number {
-    let best = Number.POSITIVE_INFINITY;
-    for (let n = 0; n < reps; n++) {
-      const start = performance.now();
-      inspect(input);
-      best = Math.min(best, performance.now() - start);
+  function fastestCpuMs(tasks: ReadonlyArray<() => void>): number[] {
+    const batch = (task: () => void, calls: number): number => {
+      const start = cpuMs();
+      for (let n = 0; n < calls; n++) task();
+      return cpuMs() - start;
+    };
+    const calls = tasks.map((task) => {
+      let n = 1;
+      while (batch(task, n) < 20) n *= 2;
+      return n;
+    });
+    const best = tasks.map(() => Number.POSITIVE_INFINITY);
+    for (let round = 0; round < 5; round++) {
+      tasks.forEach((task, i) => {
+        best[i] = Math.min(best[i]!, batch(task, calls[i]!) / calls[i]!);
+      });
     }
     return best;
   }
 
-  const PATHOLOGICAL: readonly Case[] = [
-    ...EXHAUSTION,
-    ...DECODE_BOMBS,
-    ["punycode overflow", `http://xn--${"9".repeat(200)}.com`],
+  /**
+   * How much the cost per repeated unit (a character, a label, a wrapper) may
+   * grow when there are 4x as many.
+   * Linear code stays at 1 and quadratic code goes to 4.
+   */
+  const LINEAR = 2;
+  /** Lets quadratic code (4) through and still stops cubic code (16). */
+  const QUADRATIC = 8;
+
+  type Shape = readonly [label: string, size: number, limit: number, build: (n: number) => string];
+
+  const SHAPES: readonly Shape[] = [
+    ["10k-char host", 10_000, LINEAR, (n) => `http://${"a".repeat(n)}.com`],
+    // Quadratic today, because of `matchSpecialUseName` (#44). Use LINEAR once that is fixed.
+    ["5k-label chain", 5_000, QUADRATIC, (n) => `http://${"a.".repeat(n)}com`],
+    ["100k-char path", 100_000, LINEAR, (n) => `http://example.com/${"a".repeat(n)}`],
+    ["100k-char query", 100_000, LINEAR, (n) => `http://example.com/?q=${"a".repeat(n)}`],
+    ["50k percent-escapes", 50_000, LINEAR, (n) => `http://example.com/${"%41".repeat(n)}`],
+    ["5k at-signs", 5_000, LINEAR, (n) => `http://${"a@".repeat(n)}evil.example`],
+    ["5k colons", 5_000, LINEAR, (n) => `http://${":".repeat(n)}evil.example`],
+    ["2k nested percent-encodings", 2_000, LINEAR, (n) => `http://example.com/${"%25".repeat(n)}41`],
+    ["4k-char punycode overflow", 4_000, LINEAR, (n) => `http://xn--${"9".repeat(n)}.com`],
+    ["12-deep wrapper nest", 12, LINEAR, nestedWrapper],
+    [
+      "10k-char data: inside a wrapper",
+      10_000,
+      LINEAR,
+      (n) => `https://r.example/?url=${encodeURIComponent(`data:text/html;base64,${"A".repeat(n)}`)}`,
+    ],
   ];
 
-  it.each(PATHOLOGICAL)(`stays under ${CEILING_MS} ms: %s`, (_label, input) => {
-    inspect(input); // warm up JIT and lazy data init
-    expect(fastestMs(input)).toBeLessThan(CEILING_MS);
-  });
-
-  it("processes the whole hostile corpus in one pass without blowing up", () => {
-    for (const [, input] of ALL_CASES) inspect(input);
-
-    const start = performance.now();
-    for (const [, input] of ALL_CASES) inspect(input);
-    const elapsed = performance.now() - start;
+  // Its own timeout: Vitest's default of 5 s is a wall-clock limit too.
+  it.each(SHAPES)("%s", { timeout: 60_000 }, (label, size, limit, build) => {
+    const short = build(size / 4);
+    const long = build(size);
+    const [shortMs, longMs] = fastestCpuMs([() => inspect(short), () => inspect(long)]) as [
+      number,
+      number,
+    ];
+    const growth = longMs / shortMs / 4;
 
     console.log(
-      `[perf] adversarial corpus = ${elapsed.toFixed(1)} ms over ${ALL_CASES.length} inputs`,
+      `[perf] ${label}: ${shortMs.toFixed(2)} -> ${longMs.toFixed(2)} ms CPU, growth per unit ${growth.toFixed(2)}`,
     );
-    expect(elapsed).toBeLessThan(CEILING_MS * 4);
+    expect(growth).toBeLessThan(limit);
+  });
+
+  /** Fixed work that uses no library code, to tell how fast this machine is now. */
+  const YARDSTICK_TEXT = "http://example.com/".repeat(5_000);
+  function yardstick(): void {
+    encodeURIComponent(YARDSTICK_TEXT).split("%").reverse().join("-").replace(/[a-m]+/g, "x");
+  }
+
+  it("processes the whole hostile corpus in one pass without blowing up", { timeout: 60_000 }, () => {
+    // For what growth can't show: short inputs, and code that is slow at both
+    // sizes. Measured against the yardstick, because CPU time alone tripled on the
+    // CI runner (#38).
+    const [corpusMs, unitMs] = fastestCpuMs([
+      () => {
+        for (const [, input] of ALL_CASES) inspect(input);
+      },
+      yardstick,
+    ]) as [number, number];
+    const units = corpusMs / unitMs;
+
+    console.log(
+      `[perf] adversarial corpus = ${corpusMs.toFixed(1)} ms CPU over ${ALL_CASES.length} inputs, yardstick ${unitMs.toFixed(2)} ms, ratio ${units.toFixed(1)}`,
+    );
+    // Measured: 83-105 on macOS and 137-154 on Linux, idle and busy alike.
+    expect(units).toBeLessThan(400);
   });
 });
