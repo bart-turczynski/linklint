@@ -4,7 +4,9 @@ import { CORPUS } from "./corpus/corpus.js";
 
 // D3 — performance gate (NFR-PERF-1): a single inspect() call completes well
 // under 5 ms on a representative corpus.
-describe("performance (NFR-PERF-1)", () => {
+// The timeout is raised because Vitest's default of 5 s covers the whole loop, and
+// a busy machine used it up while the mean was still far below the limit (#38).
+describe("performance (NFR-PERF-1)", { timeout: 60_000 }, () => {
   const inputs = CORPUS.map((r) => r.input);
 
   it("average inspect() is < 5 ms across the corpus", () => {
