@@ -317,7 +317,7 @@ describe("docs/architecture.md detector families cover every check", () => {
 
 describe("the project's forge and visibility are described as they are (LINK-wxofepqm)", () => {
   // The project was private until 2026-09-05, and the flip to public is what
-  // restored shared-runner minutes (CONTRIBUTING.md, `LINK-ozgkfjow`). Prose
+  // restored shared-runner minutes (`LINK-ozgkfjow`). Prose
   // written before it survived in two places, and both stated a REASON rather
   // than merely a stale adjective — the README explained the absent CI badge by
   // "the pipeline lives on a private project and the badge would not render" —
@@ -682,7 +682,7 @@ describe("the scope-of-claim boundary is stated in one canonical place", () => {
       // LINK-brsntven. The table used to be a statement of what was owed, with
       // three of the four shipping above weight 0. It now describes the code, so
       // present tense is finally a true claim about what the code does
-      // (docs/tracker-hygiene.md). The assertion is inverted rather than dropped: the failure
+      // (docs/guarantees.md). The assertion is inverted rather than dropped: the failure
       // it guards against has flipped from "claims work that has not landed" to
       // "still reads as owed after it landed".
       expect(flat).not.toContain("Disposition column is what is owed");

@@ -82,10 +82,9 @@ import { REPO_ROOT, packageReadmes, sweptDocs } from "./doc-sweep.js";
  * SWEEP BOUNDARY, INHERITED. Fragments are checked in the files `linkedFiles()`
  * sweeps, which is the claim budget's walk (see `./doc-sweep.ts` for why the
  * two must not diverge). Anchors are RESOLVED in whatever file a link names, so
- * targets outside the sweep — `SECURITY.md#scope`, `CONTRIBUTING.md#the-verify-
- * gate` — are checked as targets. Links written IN an unswept file are not; all
- * four such fragments (`CONTRIBUTING.md`, `SECURITY.md`, `tools/README.md` ×2)
- * were verified by hand against the same rendered ids under LINK-quzdwhjt.
+ * targets outside the sweep — `SECURITY.md#scope` — are checked as targets.
+ * Links written IN an unswept file are not; the fragments in `SECURITY.md` and
+ * `tools/README.md` (×2) were verified by hand against the same rendered ids under LINK-quzdwhjt.
  */
 
 /**

@@ -13,9 +13,9 @@
 > constraints below remain durable reference for whenever they are unparked.
 
 This document is the committed resume map for online resolution, reputation,
-and monitoring work. FP remains the live source of truth for issue status and
-dependencies; use this document for the architecture boundary, intended order,
-and context that should survive individual work sessions.
+and monitoring work. [GitLab Issues](https://gitlab.com/bart-turczynski/linklint/-/work_items)
+holds the live status and dependencies; an open issue there carries its `LINK-…` ID.
+Use this document for the architecture boundary, intended order, and context that should survive individual work sessions.
 
 ## Delivered foundation
 
@@ -197,12 +197,11 @@ LT + L1 + L2 + L3 + L4 + L5 ───────────► L6 LINK-pzuppjn
 
 ## Parked streams (no longer coordinator scope)
 
-Both branches below were parked on 2026-07-25. They are **not available work**;
-the rules for `[PARKED]` issues in
-[*Tracker hygiene*](tracker-hygiene.md#parked-work) apply. The umbrella epics that
+Both branches below were parked on 2026-07-25. They are **not available work**:
+do not start or propose one without an instruction that names it. The umbrella epics that
 used to group them (`LINK-illixeqw`, `LINK-mklsgmyn`) were dissolved on
 2026-09-24 (`LINK-mdhjempb`): every issue now carries its own `[PARKED][INT]`
-prefix. The letter-number codes below (N0, M3…) no longer appear in titles;
+prefix (`INT`: it integrates a third party). The letter-number codes below (N0, M3…) no longer appear in titles;
 each retitled issue has a comment recording its old title.
 
 - Epic N (`LINK-ioctupur`) is a separate service, not an `inspectAsync()` loop.
@@ -275,9 +274,9 @@ section applies only when a parked stream is **explicitly unparked**:
 
 1. Confirm the instruction is explicit. Parked work is never selected by an agent
    choosing "what is next" — see *Parked streams* above.
-2. Run `fp guide implement` and `fp context` on the unparked epic
-   (`LINK-ioctupur` for N; for P, the provider issue itself), plus
-   `fp issue show` for the proposed child; do not trust this document for status if FP has moved on.
+2. Read the unparked epic's GitLab issue (`LINK-ioctupur` for N; for P, the
+   provider issue itself) and the proposed child's; do not trust this document
+   for status if GitLab has moved on.
 3. For Epic N, start at `LINK-pjyhavkg` (N0 durable runtime, state, tenancy) —
    nothing else in N should begin before that design lands. For Epic P, the
    terms/licensing decision is the gate, not code.
@@ -286,8 +285,6 @@ section applies only when a parked stream is **explicitly unparked**:
    [`enrichment-outcomes.md`](enrichment-outcomes.md) before defining public
    package or evidence contracts. The *Binding invariants* above still apply in
    full to any unparked work.
-5. Record start, implementation milestones, verification, and completion in FP.
-6. Run `pnpm check` and `git diff --check` before closing an implementation task.
+5. Run `pnpm check` and `git diff --check` before closing an implementation task.
 
-Keep raw investigation in `_scratch/`. Update this committed handoff and the FP
-coordinator whenever a gate or execution frontier changes.
+Keep raw investigation in `_scratch/`. Update this committed handoff whenever a gate or execution frontier changes.

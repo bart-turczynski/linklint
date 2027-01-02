@@ -2181,7 +2181,8 @@ moves called out first and separately — then exits non-zero.
 `boundary-baseline.test.ts` runs it on every check, so an unreviewed bump cannot
 land quietly, and its own negative-control tests mutate a cloned baseline to
 prove each change class is really detected. Accepting a bump means regenerating
-the baseline in the same commit; the bump checklist is in `CONTRIBUTING.md`.
+the baseline in the same commit; the bump checklist is in
+[`data-pins.md`](data-pins.md).
 
 This is the pattern pslr shipped as `psl_diff` (PSLR-ayahzscr) after surveying
 PSL libraries across ten language ecosystems and finding none that offered
