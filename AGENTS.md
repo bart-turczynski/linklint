@@ -1,22 +1,26 @@
 # linklint
 
-Offline-first URL inspector: a deterministic, explainable verdict on whether a
-URL is deceptive.
+Offline-first URL inspector: a deterministic, explainable verdict on whether a URL is deceptive.
 
-Keep scratch work in `_scratch/`.
+Verify: `tools/verify.sh`
+Gate: local
+Deploy: none (a merge releases nothing; pushing a tag publishes to npm)
 
-`pnpm check` is the gate; the pre-push hook runs it on every Node major via
-`tools/verify.sh`. A leg reported NOT RUN is ungated — a pass on one major is
-not a pass on the matrix.
+Issues: [GitLab Issues](https://gitlab.com/bart-turczynski/linklint/-/work_items). fp: read-only archive; moved issues carry their fp ID.
 
-`main` is on GitLab (`bart-turczynski/linklint`, public); there is no branch
-protection. Finish a slice, merge to `main`, delete the branch —
-`git branch --no-merged main` stays empty — then run `./tools/backup.sh`.
+## Traps
 
-For the verify gate and the `tldts`/`tr46` pin procedure, see CONTRIBUTING.md.
-For fp tracker rules and the architecture.md decision trailers, see docs/tracker-hygiene.md.
-For hooks, branch discipline and backups, see docs/local-workflow.md.
-For unconditional claims in prose, see docs/guarantees.md.
-For roadmap work and what is parked, see docs/online-roadmap.md.
+- `tools/verify.sh` exits 0 even when it finds only one of the two Node majors. Read its last lines:
+  `NOT RUN` means that major is untested.
+- The gate has to work offline and give the same answer for the same files. Keep network calls out of
+  `tools/verify.sh` and `pnpm check`.
+- A new `tldts` or `tr46` version can change linklint's answers. Follow [docs/data-pins.md](docs/data-pins.md).
+- After any dependency change run `pnpm audit:deps`. It needs the network, so the gate leaves it out.
+- Scratch work goes in `_scratch/`, which git ignores.
 
-@FP_AGENTS.md
+## Where to look
+
+- Hooks, secret scanning and branches: [docs/local-workflow.md](docs/local-workflow.md)
+- Releases: [docs/releasing.md](docs/releasing.md)
+- Claims in prose ("never", "always"), and decision records: [docs/guarantees.md](docs/guarantees.md)
+- Online work, and what is parked: [docs/online-roadmap.md](docs/online-roadmap.md)

@@ -4,8 +4,8 @@ Scripts that regenerate version-pinned data tables bundled into `@linklint/core`
 Generated files are committed (they are source the library imports) but must
 **never be hand-edited** — re-run the relevant script instead.
 
-> `fp-extensions/` is not a data build — it holds this repo's issue-tracker
-> guards, which live here because `.fp/` is gitignored. See
+> `fp-extensions/` is not a data build — it holds guards for fp, the issue
+> tracker this project used before GitLab Issues. See
 > [`fp-extensions/README.md`](fp-extensions/README.md).
 
 > `check-upstream.ts` is not a data build either — it generates nothing and
@@ -206,8 +206,8 @@ it. The date is worth one fetch because it is exactly what
 
 **What it cannot tell you.** Whether the list *inside* `tldts` moved. A current
 pin says nothing about the bundled snapshot's currency; that question needs a
-bump plus `pnpm data:boundary --check`, per CONTRIBUTING.md §"Bumping the
-`tldts` or `tr46` pin".
+bump plus `pnpm data:boundary --check`, per
+[`docs/data-pins.md`](../docs/data-pins.md).
 
 ## `audit-dependencies.ts` — dependency vulnerability audit
 
@@ -242,8 +242,8 @@ and rejects a report that arrives already filtered.
 under `tools/` meant to be hand-edited. Each entry records an advisory, the
 module it is accepted for, a reason, an `acceptedOn` and an inclusive `reviewBy`
 after which the exception stops suppressing. `pnpm audit --ignore` is never used:
-it carries no reason and no expiry. The full field rules are in CONTRIBUTING.md
-§"Auditing dependencies for known vulnerabilities".
+it carries no reason and no expiry. The full field rules are in the
+file's own `$comment`.
 
 **Not in the pre-push hook, deliberately** — and for one more reason than
 `check-upstream.ts` has. Beyond `tools/verify.sh` needing to work offline, the

@@ -211,7 +211,7 @@ describe("formatReport", () => {
     const out = formatReport([behind, current]);
     expect(out).toMatch(/BEHIND \(published 2026-07-30\)/);
     expect(out).toMatch(/1 data pin no longer matches upstream: tldts\./);
-    expect(out).toMatch(/CONTRIBUTING\.md/);
+    expect(out).toMatch(/docs\/data-pins\.md/);
     expect(out).toMatch(/data:boundary --check/);
   });
 

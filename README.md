@@ -15,8 +15,7 @@ pushed.
 Remote CI runs the same matrix on dependency, toolchain and pinned-data changes.
 There is no CI badge here because most pushes create no pipeline at all, so a
 badge would report whichever commit last moved dependencies rather than the tip
-of `main`; see
-[CONTRIBUTING.md](./CONTRIBUTING.md#the-verify-gate) for how the gate is split.</sub>
+of `main`; [`.gitlab-ci.yml`](./.gitlab-ci.yml) lists the changes that do.</sub>
 
 Hand **linklint** a single URL — from an email, a chat message, or an LLM agent's
 tool call — and it tells you whether the URL is _deceptive_, and **explains exactly

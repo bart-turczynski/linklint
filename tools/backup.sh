@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
-# linklint — offline backup: git history + the fp tracker, verified.
+# linklint — offline backup: git history + the `.fp/` folder, verified.
 #
 # WHY THIS EXISTS
 #
-# `main` is pushed to GitLab, so git history has an off-machine copy. The
-# tracker does not: two things have to survive, and only one of them is in git
-# — and only one of them is on any remote:
-#
-#   1. Git history — captured by `git bundle --all`. Also on GitLab, so this
-#      half is belt-and-braces: it protects against a bad local git operation
-#      or a bad merge, not against losing the remote.
-#   2. `.fp/` — the issue tracker. It is GITIGNORED, so no bundle has ever
-#      contained it. It holds every issue, decision record and closing comment
-#      the repo's process depends on (LINK-wgsbhovi and LINK-nwqrqjdc were both
-#      found by reading it). Losing it loses the reasoning behind the code
-#      while leaving the code intact.
+#   1. Git history — captured by `git bundle --all`. `main` is also on GitLab,
+#      so this protects against a bad local git operation or a bad merge.
+#   2. `.fp/` — this clone's folder for fp, the tracker used before GitLab
+#      Issues. Git ignores it, so no bundle contains it. It holds the settings
+#      and extensions only: fp keeps the archived issues outside the clone, and
+#      this script does NOT copy them.
 #
 # It also verifies the bundle after writing it. An unverified backup is a
 # guess — the same fail-closed doctrine the codebase applies to inspection

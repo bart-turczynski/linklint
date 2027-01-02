@@ -1,61 +1,28 @@
-# Remote half of the verify gate (LINK-yrbwwyrj).
+# The remote half of the verify gate (LINK-yrbwwyrj).
 #
-# The gate itself is `pnpm check` (build + typecheck + test + features) across
-# the Node matrix, and it runs LOCALLY on every push via the pre-push hook —
-# `tools/verify.sh` covers both majors on this machine, so the ordinary case
-# needs no runner at all.
+# The main gate is `tools/verify.sh`, which the pre-push hook runs on every push.
+# Here the same `pnpm check` runs on a machine that is not the developer's, from
+# a clean install on stock images. That is worth having when dependencies, the
+# toolchain or the pinned data move, so `workflow:rules` below creates a pipeline
+# for those changes and for tags. Other pushes create none, except the first push
+# of a new branch: GitLab then counts every file as changed.
 #
-# GitLab's shared runners are metered, so this file is deliberately quiet: the
-# `workflow:rules` below mean most pushes create NO PIPELINE, not a pipeline
-# that skips its jobs. A skipped job still costs a runner slot; an uncreated
-# pipeline costs nothing.
+# To force a run: CI/CD -> Pipelines -> "Run pipeline".
 #
-# What is left running remotely is the change class the local gate is weakest
-# on — dependency, toolchain and pinned-data movement. That is where an
-# independent machine and a genuinely clean install earn their minutes:
-# `tools/verify.sh` reuses a warm store and the Node builds this laptop happens
-# to have, while these jobs resolve from the lockfile on stock images.
+# RUNNERS. `verify` runs on the project's own runner (tag `local-docker`) and
+# spends no shared minutes. That runner is not always on: the job waits for it,
+# and fails if it stays away too long. `publish` runs on a GitLab-hosted runner,
+# because npm's trusted publishing accepts no other, and it does spend minutes.
 #
-# The dependency audit (`pnpm audit:deps`) is NOT scheduled here. The project
-# runs no scheduled pipelines (LINK-txxcwplc, declined): the audit is run by hand
-# before every release and after dependency changes — CONTRIBUTING.md,
-# §"Auditing dependencies for known vulnerabilities".
+# A RED PIPELINE: read the job's `failure_reason` first. `ci_quota_exceeded`
+# means the job never started. `script_failure` means a check failed. It
+# can fail here and pass in `tools/verify.sh`: this is Linux, not macOS, and the
+# job runs as ROOT, so a test that makes a file unwritable proves nothing here
+# (LINK-ujbttpph). On a busy runner a test can also time out.
 #
-# To force a run at any time: CI/CD -> Pipelines -> "Run pipeline" (the `web`
-# source below always builds).
-#
-# STATUS, 2026-12-25: `verify` is tagged for the self-hosted runner on the
-# maintainer's Mac (mac-docker, tag `local-docker`), so it spends no
-# shared-runner minutes. Untagged, it raced the shared runners for each job.
-# While the Mac sleeps it waits, and GitLab fails it if the runner stays away
-# too long. `publish` is tagged for a GitLab.com hosted runner, because trusted publishing accepts only those
-# (LINK-rdkfkqze); it alone still needs minutes.
-#
-# STATUS, 2026-09-23: the namespace's shared-runner minutes are EXHAUSTED again.
-# Every pipeline since 2026-09-23 10:15 UTC failed `ci_quota_exceeded` before any
-# job started (e.g. 2874608846 on `main`). The allowance resets on 2026-10-01;
-# the v0.1.0 tag waits for that, because trusted publishing runs only on
-# GitLab.com hosted runners (LINK-rdkfkqze). `tools/verify.sh` remains the gate.
-#
-# STATUS, 2026-09-05: remote verification worked again. From 2026-08 it did not —
-# shared-runner minutes for this namespace were exhausted and every job failed to
-# start with `ci_quota_exceeded` — and making the project public restored the
-# allowance without a self-hosted runner (LINK-ozgkfjow). Pipeline 2822652495 put
-# both matrix legs on shared runners.
-#
-# It is also GREEN, as of pipeline 2822716357 on `main` — both matrix legs
-# succeeded. The first real run was not: both legs failed `script_failure`
-# against a tree `tools/verify.sh` passes on both majors, because the runner is
-# Linux and runs as ROOT, which silently defeats any test that proves a fail-open
-# by making a file unwritable (LINK-ujbttpph, fixed in 7ecba8b).
-#
-# What survives that fix is the reading rule it taught. The habit that grew
-# during the outage — a red pipeline means the quota, not the tree — is WRONG;
-# check `failure_reason` first, and note that it now distinguishes three things
-# rather than two: `ci_quota_exceeded` is the quota, `script_failure` is the
-# tree, and a `script_failure` the local gate cannot reproduce is the runner
-# differing from the workstation — Linux rather than macOS, and root rather than
-# a user.
+# NO SCHEDULES (LINK-txxcwplc, declined). A new advisory can appear while the
+# lockfile stands still, so only a schedule could catch it unattended. Run
+# `pnpm audit:deps` by hand before a release and after a dependency change.
 
 stages: [verify, publish]
 
@@ -86,7 +53,7 @@ workflow:
     # or the gate's own definition moved.
     #
     # `versions.ts` and `psl-provenance.ts` are in here because a `tldts`/`tr46`
-    # pin bump is a DATA change (see CONTRIBUTING.md): it can redraw a
+    # pin bump is a DATA change (see docs/data-pins.md): it can redraw a
     # registrable-domain boundary, and it is exactly the case where a clean
     # resolve on a stock image is worth more than a local run against a warm
     # node_modules that may still hold the old package.
@@ -266,9 +233,8 @@ verify:
 # cannot be edited — npm's UI says the provider and its fields are fixed once
 # created, so a change means deleting the connection and making a new one.
 #
-# SHARED RUNNERS ONLY. npm does not accept OIDC from self-hosted runners, so the
-# escape hatch discussed for the metered-minutes problem (LINK-ozgkfjow) would
-# cost this job its authentication. Weigh that before attaching one.
+# GITLAB-HOSTED RUNNERS ONLY. npm does not accept OIDC from self-hosted runners,
+# so moving this job to one would cost it its authentication.
 #
 # WHY `npm publish` AND NOT `pnpm publish`. pnpm is the workspace tool here, but
 # it is not the publisher: OIDC support is an open request against pnpm
@@ -282,16 +248,9 @@ verify:
 # and npm publishes the resulting tarballs. Each tool does the half it is good
 # at, and the artifact npm uploads is the one pnpm resolved.
 #
-# STATUS, 2026-09-23: unverified end-to-end — no tag has ever been pushed.
-# `verify` is NOT red on the tree: LINK-ujbttpph was fixed in 7ecba8b, pipeline
-# 2822716357 on `main` put both matrix legs green on 2026-09-05, and the last
-# pipeline to run jobs at all (2824077211, 2026-09-06) was green. What blocks a
-# tag now is runner minutes again: all nine pipelines created on 2026-09-23,
-# `main`'s 2874608846 among them, failed with `ci_quota_exceeded` and no job
-# started. A tag pushed while that holds would fail `verify` the same way, and
-# stage ordering keeps `publish` from running — nothing reaches the registry.
-# Its first execution is also its first test: read the log, and check the
-# registry rather than the pipeline's colour.
+# NOT PROVEN YET: no tag has been pushed, so this job has never run. Its first
+# run is its first test: read the log, and check npm, not only the pipeline's
+# color.
 publish:
   stage: publish
   rules:
@@ -340,8 +299,7 @@ publish:
     # The three scoped packages publish ONLY IF THEIR NAME ALREADY EXISTS on the
     # registry (LINK-kaiehaha). OIDC cannot create a package: the trusted-publisher
     # record needs a package to attach to, so a new name needs the maintainer's
-    # bootstrap publish first (CONTRIBUTING.md, "Why CI publishes and you
-    # cannot"). Until that has happened, `npm publish` of such a name can only
+    # bootstrap publish first (docs/releasing.md). Until that has happened, `npm publish` of such a name can only
     # fail — and failing here would take down a release of `linklint` that has
     # already gone out, for a package nobody can install yet anyway. So a name
     # the registry answers with a clean E404 is skipped, loudly, by name.

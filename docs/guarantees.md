@@ -20,9 +20,12 @@ The rule, stated once:
 > **A guarantee is either pinned by a test or qualified in the prose.** An
 > unconditional word with neither is a defect, not a stylistic choice.
 
-This is the same doctrine as the decision-record trailer rule in
-[*Tracker hygiene*](tracker-hygiene.md#decision-records): present-tense prose is
-a claim about what the code does, and it must not outrun the code.
+Decision records follow the same rule: present-tense prose is a claim about what
+the code does, and it must not outrun the code. So every `**… — ADOPTED.**` block
+in [`architecture.md`](architecture.md) names the issue that builds it. It ends
+with ``**Pending (`LINK-…`).**`` and stays in the future tense until the code has
+landed, then with ``**Implemented (`LINK-…`).**``. `docs-validation.test.ts`
+checks that the trailer is there; it accepts only a `LINK-…` ID.
 
 ## The ratchet
 
@@ -74,10 +77,11 @@ that moved them.
 | --- | --- |
 | `docs/architecture.md` | 57 |
 | `docs/bundle-size-budget.md` | 0 |
+| `docs/data-pins.md` | 0 |
 | `docs/enforcement.md` | 0 |
 | `docs/enrichment-outcomes.md` | 12 |
 | `docs/layer3-reputation-model.md` | 12 |
-| `docs/local-workflow.md` | 3 |
+| `docs/local-workflow.md` | 0 |
 | `docs/locale-case-mapping.md` | 4 |
 | `docs/naming.md` | 0 |
 | `docs/online-composition-root.md` | 1 |
@@ -87,9 +91,9 @@ that moved them.
 | `docs/raw-url-tokenization-spike.md` | 1 |
 | `docs/reason-codes.md` | 88 |
 | `docs/redirect-chain-resolution.md` | 8 |
+| `docs/releasing.md` | 0 |
 | `docs/safe-transport.md` | 13 |
 | `docs/scoring.md` | 6 |
-| `docs/tracker-hygiene.md` | 3 |
 | `docs/worklog-oficsfiw-embedded-ipv4-unwrap.md` | 2 |
 | `docs/worklog-pblqdrco-digits-in-labels.md` | 0 |
 | `docs/worklog-qvsrmrzv-iana-ip-ranges.md` | 0 |
@@ -433,10 +437,7 @@ an oversight. These lines match the pattern and are deliberately unpinned:
   behavior they justify is pinned by the detector's own tests.
 - **Historical narration** — "Former Epic O was never part of this
   implementation roadmap", "one real locale-dependence defect existed and is
-  fixed", "branch protection, which this project has never had on either host"
-  and the `[SCRATCHED]` row's "the code never merged"
-  (`docs/local-workflow.md`, `docs/tracker-hygiene.md`). Statements about the
-  past, not about current behavior. The pair
+  fixed". Statements about the past, not about current behavior. The pair
   "failing to score it was always correct; failing to *mention* it was not"
   (`docs/architecture.md` §1.1 and `docs/reason-codes.md`) belongs here too: it
   narrates why the fourth rule was added, and the behavior it argues for is
@@ -449,14 +450,8 @@ an oversight. These lines match the pattern and are deliberately unpinned:
 - **`always` as a discourse marker** — "the match is always recorded as
   evidence" restates a mechanism described in the same paragraph rather than
   adding a separate promise.
-- **Literal configuration values** — `gc.reflogExpire=never` and
-  `gc.reflogExpireUnreachable=never` (`docs/local-workflow.md`) are git config
-  tokens quoted verbatim. The word is the value being set, not a promise about
-  linklint.
 - **References to this register** — the `README.md` repository-layout row that
-  points here matches the pattern by naming it, and
-  `docs/tracker-hygiene.md`'s "the same doctrine governs unconditional prose
-  claims" points here from the decision-record rule. A label is not a claim.
+  points here matches the pattern by naming it. A label is not a claim.
 - **Descriptions of a *declined* design** — §6.1.3's "a skeleton table decoupled
   from `BRAND_DOMAINS` so `brand_homoglyph` never sees it" describes the narrow
   widening the section goes on to decline. It states what the rejected design

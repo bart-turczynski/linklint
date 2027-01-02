@@ -1,5 +1,8 @@
 # fp extensions
 
+> The issues moved to GitLab on 2027-01-02, and fp is a read-only archive. Nothing needs these guards anymore; do not
+> install them in a new clone. The rest of this page describes them as they were used.
+
 Issue-tracker guards for this repo, loaded by [fp](https://fiberplane.com) from
 `.fp/extensions/`.
 
@@ -28,7 +31,7 @@ the issue names one of:
 
 A `[SCRATCHED]` or `[SUPERSEDED]` title prefix also passes, with no comment
 needed — such a title already declares the commitless close in every listing
-(see `LINK-owjeewpe` and [`docs/tracker-hygiene.md`](../../docs/tracker-hygiene.md)).
+(see `LINK-owjeewpe`).
 
 **Why.** The `LINK-nlfybbsf` audit (2026-07-26) checked 45 issues and swept 239.
 Closing-comment presence separated good from bad perfectly: `LINK-tbqeqqvv`,

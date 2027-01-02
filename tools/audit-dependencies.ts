@@ -13,7 +13,8 @@
  * primary gate and is expected to work on a plane; this command makes a network
  * call, and its answer changes when the advisory database changes rather than
  * when the tree does. It is a separately-invoked check, exactly like
- * `pnpm data:upstream-check` (CONTRIBUTING.md §"The verify gate").
+ * `pnpm data:upstream-check`. Run it before a release and after any dependency
+ * change.
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * WHY A WRAPPER RATHER THAN A BARE `pnpm audit --audit-level high`

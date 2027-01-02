@@ -4,8 +4,7 @@
  *
  * WHY THIS EXISTS. `tldts` and `tr46` carry the Public Suffix List and the
  * UTS-46 tables that linklint's verdicts are computed from, so a release of
- * either is a data change (CONTRIBUTING.md §"Bumping the `tldts` or `tr46`
- * pin"). Until 2026-08 the only automatic signal that one had shipped came from
+ * either is a data change (docs/data-pins.md). Until 2026-08 the only automatic signal that one had shipped came from
  * outside the repository; when that signal stopped, `tldts@7.4.10` slipped past
  * unnoticed. This tool is its replacement, and the only one — GitLab opens no
  * dependency PRs, so nothing arrives unasked. Nothing else in the repository
@@ -31,7 +30,7 @@
  *     snapshot is regenerated at that package's build time and is dated only by
  *     proxy. This closes the "upstream *package* moved" gap, and no other.
  *   - It does not bump anything. A move is reported for a human to run the
- *     CONTRIBUTING procedure against, because the bump is a data change whose
+ *     docs/data-pins.md procedure against, because the bump is a data change whose
  *     blast radius has to be read (`pnpm data:boundary --check`).
  *
  * NEVER PUT THIS IN THE PRE-PUSH HOOK. `tools/verify.sh` is the primary gate
@@ -257,8 +256,8 @@ export function formatReport(reports: readonly StampReport[]): string {
     "",
     `${subject} upstream: ${moved.map((r) => r.pkg).join(", ")}.`,
     "These pins carry the Public Suffix List and the UTS-46 tables, so a bump is a",
-    'data change, not a version bump. Follow CONTRIBUTING.md §"Bumping the `tldts`',
-    'or `tr46` pin" — stamps and provenance move with the pin, and',
+    "data change, not a version bump. Follow docs/data-pins.md: stamps and",
+    "provenance move with the pin, and",
     "`pnpm data:boundary --check` reports what the new pin does to linklint's own answers.",
   );
   return lines.join("\n");
