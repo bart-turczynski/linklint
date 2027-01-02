@@ -14,9 +14,9 @@ protection. Finish a slice, merge to `main`, delete the branch —
 `git branch --no-merged main` stays empty — then run `./tools/backup.sh`.
 
 For the verify gate and the `tldts`/`tr46` pin procedure, see CONTRIBUTING.md.
-For fp tracker rules and the architecture.md decision trailers, see docs/tracker-hygiene.md.
+For the architecture.md decision trailers, see docs/tracker-hygiene.md.
 For hooks, branch discipline and backups, see docs/local-workflow.md.
 For unconditional claims in prose, see docs/guarantees.md.
 For roadmap work and what is parked, see docs/online-roadmap.md.
 
-@FP_AGENTS.md
+Issues: [GitLab Issues](https://gitlab.com/bart-turczynski/linklint/-/work_items). fp: read-only archive; moved issues carry their fp ID.
