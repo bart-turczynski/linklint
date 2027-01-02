@@ -310,25 +310,25 @@ describe("adversarial input cost grows with its length (LINK-sgcovhzr)", () => {
   }
 
   /**
-   * CPU time of one `inspect()` call, per input: the fastest of five batches,
-   * taken in turn, to reduce GC, JIT and frequency noise. Batches are sized to
-   * take about 20 ms, because Linux may count CPU time in ticks of up to 10 ms.
+   * CPU time of one call, per task: the fastest of five batches, taken in turn,
+   * to reduce GC, JIT and frequency noise. Batches are sized to take about
+   * 20 ms, because Linux may count CPU time in ticks of up to 10 ms.
    */
-  function fastestCpuMs(inputs: readonly string[]): number[] {
-    const batch = (input: string, calls: number): number => {
+  function fastestCpuMs(tasks: ReadonlyArray<() => void>): number[] {
+    const batch = (task: () => void, calls: number): number => {
       const start = cpuMs();
-      for (let n = 0; n < calls; n++) inspect(input);
+      for (let n = 0; n < calls; n++) task();
       return cpuMs() - start;
     };
-    const calls = inputs.map((input) => {
+    const calls = tasks.map((task) => {
       let n = 1;
-      while (batch(input, n) < 20) n *= 2;
+      while (batch(task, n) < 20) n *= 2;
       return n;
     });
-    const best = inputs.map(() => Number.POSITIVE_INFINITY);
+    const best = tasks.map(() => Number.POSITIVE_INFINITY);
     for (let round = 0; round < 5; round++) {
-      inputs.forEach((input, i) => {
-        best[i] = Math.min(best[i]!, batch(input, calls[i]!) / calls[i]!);
+      tasks.forEach((task, i) => {
+        best[i] = Math.min(best[i]!, batch(task, calls[i]!) / calls[i]!);
       });
     }
     return best;
@@ -367,7 +367,12 @@ describe("adversarial input cost grows with its length (LINK-sgcovhzr)", () => {
 
   // Its own timeout: Vitest's default of 5 s is a wall-clock limit too.
   it.each(SHAPES)("%s", { timeout: 60_000 }, (label, size, limit, build) => {
-    const [shortMs, longMs] = fastestCpuMs([build(size / 4), build(size)]) as [number, number];
+    const short = build(size / 4);
+    const long = build(size);
+    const [shortMs, longMs] = fastestCpuMs([() => inspect(short), () => inspect(long)]) as [
+      number,
+      number,
+    ];
     const growth = longMs / shortMs / 4;
 
     console.log(
@@ -376,17 +381,28 @@ describe("adversarial input cost grows with its length (LINK-sgcovhzr)", () => {
     expect(growth).toBeLessThan(limit);
   });
 
-  it("processes the whole hostile corpus in one pass without blowing up", { timeout: 60_000 }, () => {
-    // An absolute limit, for what a ratio can't see: short inputs, and code that
-    // is slow at both sizes. A pass takes about 0.2 s of CPU time.
-    let best = Number.POSITIVE_INFINITY;
-    for (let n = 0; n < 3; n++) {
-      const start = cpuMs();
-      for (const [, input] of ALL_CASES) inspect(input);
-      best = Math.min(best, cpuMs() - start);
-    }
+  /** Fixed work that uses no library code, to tell how fast this machine is now. */
+  const YARDSTICK_TEXT = "http://example.com/".repeat(5_000);
+  function yardstick(): void {
+    encodeURIComponent(YARDSTICK_TEXT).split("%").reverse().join("-").replace(/[a-m]+/g, "x");
+  }
 
-    console.log(`[perf] adversarial corpus = ${best.toFixed(1)} ms CPU over ${ALL_CASES.length} inputs`);
-    expect(best).toBeLessThan(1000);
+  it("processes the whole hostile corpus in one pass without blowing up", { timeout: 60_000 }, () => {
+    // For what growth can't show: short inputs, and code that is slow at both
+    // sizes. Measured against the yardstick, because CPU time alone tripled on the
+    // CI runner (#38).
+    const [corpusMs, unitMs] = fastestCpuMs([
+      () => {
+        for (const [, input] of ALL_CASES) inspect(input);
+      },
+      yardstick,
+    ]) as [number, number];
+    const units = corpusMs / unitMs;
+
+    console.log(
+      `[perf] adversarial corpus = ${corpusMs.toFixed(1)} ms CPU over ${ALL_CASES.length} inputs, yardstick ${unitMs.toFixed(2)} ms, ratio ${units.toFixed(1)}`,
+    );
+    // Measured: 83-105 on macOS and 137-154 on Linux, idle and busy alike.
+    expect(units).toBeLessThan(400);
   });
 });
