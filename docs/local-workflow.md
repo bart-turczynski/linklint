@@ -40,5 +40,5 @@ is staged.
 Finish a change, merge it to `main` and delete its branch. `git branch --no-merged main` should list only work in
 progress.
 
-`./tools/backup.sh` writes a checked copy of the git history, and of the clone's `.fp/` folder, to a folder on the same
-disk. Its header says what that does and does not protect against.
+`./tools/backup.sh` writes a checked copy of the git history, and of the clone's `.fp/` folder if there is one, to a
+folder on the same disk. Its header says what that does and does not protect against.

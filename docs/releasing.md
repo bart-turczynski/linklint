@@ -9,8 +9,8 @@ reasons stand beside the `publish` job in [`.gitlab-ci.yml`](../.gitlab-ci.yml).
 2. Set the same new version in all four `packages/*/package.json` files and add the `CHANGELOG.md` entry, in one merge
    request.
 3. After the merge, tag that commit on `main` as `v<version>` and push the tag.
-4. Read the `publish` job's log and look at the package on npm. The job skips a package that npm doesn't know yet and
-   names it in the log.
+4. Read the `publish` job's log and look at the package on npm. The job skips a scoped package (`@linklint/…`)
+   that npm doesn't know yet, and names it in the log.
 
 If a job fails, look at its `failure_reason` first. `ci_quota_exceeded` means it did not start, because the GitLab
 minutes ran out.
@@ -19,7 +19,8 @@ minutes ran out.
 
 npm can only trust a pipeline for a package that exists. So the maintainer publishes the first version by hand, and
 then adds a trusted publisher on npmjs.com (package → Settings → Trusted Publisher). Both need the maintainer's
-passkey. A scoped name also needs its npm organization first.
+passkey. A scoped name also needs its npm organization first. Use a version that CI won't
+publish later: publishing the same version twice fails the job.
 
 | Field | Value |
 |---|---|

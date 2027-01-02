@@ -14,7 +14,7 @@ Issues: [GitLab Issues](https://gitlab.com/bart-turczynski/linklint/-/work_items
   `NOT RUN` means that major is untested.
 - The gate has to work offline and give the same answer for the same files. Keep network calls out of
   `tools/verify.sh` and `pnpm check`.
-- A new `tldts` or `tr46` version changes linklint's answers. Follow [docs/data-pins.md](docs/data-pins.md).
+- A new `tldts` or `tr46` version can change linklint's answers. Follow [docs/data-pins.md](docs/data-pins.md).
 - After any dependency change run `pnpm audit:deps`. It needs the network, so the gate leaves it out.
 - Scratch work goes in `_scratch/`, which git ignores.
 

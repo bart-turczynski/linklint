@@ -4,7 +4,8 @@
 # Here the same `pnpm check` runs on a machine that is not the developer's, from
 # a clean install on stock images. That is worth having when dependencies, the
 # toolchain or the pinned data move, so `workflow:rules` below creates a pipeline
-# for those changes and for tags. Any other push creates none.
+# for those changes and for tags. Other pushes create none, except the first push
+# of a new branch: GitLab then counts every file as changed.
 #
 # To force a run: CI/CD -> Pipelines -> "Run pipeline".
 #
